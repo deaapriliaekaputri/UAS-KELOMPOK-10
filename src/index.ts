@@ -545,3 +545,45 @@ function tampilkanDaftarMenu(): void {
     console.log(garis("=", 72));
     console.log(`Total ${daftarMenu.length} menu | Total stok: ${totalStok}`);
 }
+
+// Fungsi untuk menampilkan seluruh isi keranjang dalam tabel rapi di terminal.
+// Jika keranjang kosong, ditampilkan pesan khusus.
+function tampilkanKeranjang(): void {
+    console.log("\n=========== KERANJANG PESANAN ===========");
+
+    // Kasus tepi: belum ada item di keranjang.
+    if (keranjang.length === 0) {
+        console.log("Keranjang masih kosong. Tambahkan pesanan lewat menu 2.");
+        return;
+    }
+
+    // Judul kolom tabel.
+    console.log(garis("=", 66));
+    console.log(
+        "No".padEnd(4) + "Kode".padEnd(6) + "Nama".padEnd(26) +
+        "Harga".padEnd(12) + "Jml".padEnd(5) + "Subtotal"
+    );
+    console.log(garis("-", 66));
+
+    // Nomor urut baris, bertambah satu setiap item ditampilkan.
+    let nomor: number = 1;
+
+    // Perulangan forEach: menampilkan setiap item keranjang satu per satu.
+    keranjang.forEach((item: ItemKeranjang) => {
+        console.log(
+            String(nomor).padEnd(4) + item.kode.padEnd(6) + item.nama.padEnd(26) +
+            formatRupiah(item.harga).padEnd(12) + String(item.jumlah).padEnd(5) +
+            formatRupiah(hitungSubtotalItem(item))
+        );
+
+        // Compound assignment: naikkan nomor untuk baris berikutnya.
+        nomor++;
+    });
+    
+     // Ringkasan di bawah tabel: jenis item, jumlah porsi, dan subtotal.
+    console.log(garis("-", 66));
+    console.log(`Jenis item   : ${keranjang.length}`);
+    console.log(`Jumlah porsi : ${hitungJumlahPorsi()}`);
+    console.log(`Subtotal     : ${formatRupiah(hitungSubtotal())}`);
+    console.log(garis("=", 66));
+}
