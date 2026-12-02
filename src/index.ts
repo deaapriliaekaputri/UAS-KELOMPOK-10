@@ -486,3 +486,202 @@ async function prosesTambahPesanan(): Promise<void> {
     // Tampilkan ringkasan keranjang setelah selesai menambah.
     tampilkanRingkasanKeranjang();
 }
+
+// Fungsi untuk menentukan label status stok dari jumlah stok sebuah menu.
+// Parameter : stok (jumlah stok menu).
+// Return    : teks status ("Habis", "Menipis", atau "Tersedia").
+function tentukanStatusStok(stok: number): string {
+    // Stok 0 atau kurang berarti menu tidak bisa dipesan.
+    if (stok <= 0) {
+        return "Habis";
+    } else if (stok <= 5) {
+        // Stok 1 sampai 5 dianggap hampir habis.
+        return "Menipis";
+    }
+
+    // Selain itu stok dianggap aman.
+    return "Tersedia";
+}
+
+// Fungsi untuk menampilkan seluruh data menu dalam bentuk tabel rapi di terminal.
+// Jika data menu kosong, ditampilkan pesan khusus.
+function tampilkanDaftarMenu(): void {
+    console.log("\n=========== DAFTAR MENU ===========");
+
+    // Kasus tepi: tidak ada data menu sama sekali.
+    if (daftarMenu.length === 0) {
+        console.log("Daftar menu masih kosong.");
+        return;
+    }
+
+    // Penanda total stok seluruh menu (diisi di dalam perulangan).
+    let totalStok: number = 0;
+
+    // Judul kolom tabel; padEnd() membuat setiap kolom sejajar.
+    console.log(garis("=", 72));
+    console.log(
+        "No".padEnd(4) + "Kode".padEnd(6) + "Nama".padEnd(26) +
+        "Kategori".padEnd(10) + "Harga".padEnd(12) + "Stok".padEnd(6) + "Status"
+    );
+    console.log(garis("-", 72));
+
+    // Perulangan for biasa: indeks i dipakai untuk membuat nomor urut.
+    for (let i: number = 0; i < daftarMenu.length; i++) {
+        // Mengambil satu menu pada posisi ke-i.
+        const menu: MenuItem = daftarMenu[i]!;
+
+        // Menampilkan satu baris data menu.
+        console.log(
+            String(i + 1).padEnd(4) + menu.kode.padEnd(6) + menu.nama.padEnd(26) +
+            menu.kategori.padEnd(10) + formatRupiah(menu.harga).padEnd(12) +
+            String(menu.stok).padEnd(6) + tentukanStatusStok(menu.stok)
+        );
+
+        // Compound assignment: menambahkan stok menu ini ke total stok.
+        totalStok += menu.stok;
+    }
+
+    // Ringkasan di bawah tabel.
+    console.log(garis("=", 72));
+    console.log(`Total ${daftarMenu.length} menu | Total stok: ${totalStok}`);
+}
+
+// Fungsi untuk menampilkan detail lengkap satu menu.
+// Parameter : menu (data menu yang ditemukan), posisi (urutan menu di daftar, mulai dari 1).
+// Return    : tidak ada (void).
+function tampilkanDetailMenu(menu: MenuItem, posisi: number): void {
+    // Keterangan tambahan ditentukan dari kategori menu memakai switch.
+    let keterangan: string = "";
+    switch (menu.kategori) {
+        case "Makanan":
+            keterangan = "Camilan untuk menemani film.";
+            break;
+        case "Minuman":
+            keterangan = "Minuman penyegar saat menonton.";
+            break;
+        case "Paket":
+            keterangan = "Paket hemat gabungan makanan dan minuman.";
+            break;
+        default:
+            // Kategori di luar tiga kategori di atas.
+            keterangan = "-";
+            break;
+    }
+
+    // Status ketersediaan ditentukan dengan if bersarang (nested).
+    let status: string = "";
+    if (menu.stok > 0) {
+        if (menu.stok <= 5) {
+            // Stok masih ada tetapi hampir habis.
+            status = `Tersedia, stok menipis (${menu.stok})`;
+        } else {
+            status = `Tersedia (${menu.stok})`;
+        }
+    } else {
+        status = "Habis";
+    }
+
+    // Menampilkan seluruh properti menu.
+    console.log("\n------------- DETAIL MENU -------------");
+    console.log(`Urutan di daftar : ${posisi}`);
+    console.log(`Kode             : ${menu.kode}`);
+    console.log(`Nama             : ${menu.nama}`);
+    console.log(`Kategori         : ${menu.kategori}`);
+    console.log(`Harga            : ${formatRupiah(menu.harga)}`);
+    console.log(`Status stok      : ${status}`);
+    console.log(`Keterangan       : ${keterangan}`);
+    console.log(garis("-", 41));
+}
+
+// Fungsi utama fitur Read detail: meminta kode menu lalu menampilkan detailnya.
+// Alur: cek data kosong -> input kode -> validasi -> findIndex -> tampilkan -> tanya ulang.
+async function prosesLihatDetailMenu(): Promise<void> {
+    console.log("\n=========== DETAIL MENU ===========");
+
+    // Kasus tepi: tidak ada data menu yang bisa dilihat.
+    if (daftarMenu.length === 0) {
+        console.log("Daftar menu masih kosong, tidak ada detail yang bisa ditampilkan.");
+        return;
+    }
+
+    // Penanda apakah pengguna sudah selesai melihat detail.
+    let selesai: boolean = false;
+
+    // Perulangan while: diulang sampai pengguna batal atau tidak ingin lanjut.
+    while (!selesai) {
+        const kodeInput: string = await tanya("Masukkan kode menu (0 = batal): ");
+
+        // Pengguna memilih batal, hentikan perulangan.
+        if (kodeInput === "0") {
+            selesai = true;
+            continue;
+        }
+
+        // Validasi: kode tidak boleh kosong.
+        const cekKode: HasilValidasi = validasiTeksTidakKosong(kodeInput, "Kode menu");
+        if (!cekKode.valid) {
+            console.log(cekKode.pesan);
+            continue;
+        }
+
+        // findIndex mengembalikan -1 jika kode tidak ada (huruf besar/kecil tidak berpengaruh).
+        const indeks: number = daftarMenu.findIndex(
+            (menu: MenuItem) => menu.kode === kodeInput.toUpperCase()
+        );
+
+        // Kasus tepi: kode tidak ditemukan.
+        if (indeks === -1) {
+            console.log(`Menu dengan kode "${kodeInput}" tidak ditemukan.`);
+            continue;
+        }
+
+        // Kode ditemukan: tampilkan detail (posisi + 1 agar urutan mulai dari 1).
+        tampilkanDetailMenu(daftarMenu[indeks]!, indeks + 1);
+
+        // Tanya apakah ingin melihat menu lain; jawaban "tidak" mengakhiri perulangan.
+        const lagi: boolean = await tanyaYaTidak("Lihat detail menu lain? (y/n): ");
+        selesai = !lagi;
+    }
+}
+
+// Fungsi untuk menampilkan seluruh isi keranjang dalam tabel rapi di terminal.
+// Jika keranjang kosong, ditampilkan pesan khusus.
+function tampilkanKeranjang(): void {
+    console.log("\n=========== KERANJANG PESANAN ===========");
+
+    // Kasus tepi: belum ada item di keranjang.
+    if (keranjang.length === 0) {
+        console.log("Keranjang masih kosong. Tambahkan pesanan lewat menu 2.");
+        return;
+    }
+
+    // Judul kolom tabel.
+    console.log(garis("=", 66));
+    console.log(
+        "No".padEnd(4) + "Kode".padEnd(6) + "Nama".padEnd(26) +
+        "Harga".padEnd(12) + "Jml".padEnd(5) + "Subtotal"
+    );
+    console.log(garis("-", 66));
+
+    // Nomor urut baris, bertambah satu setiap item ditampilkan.
+    let nomor: number = 1;
+
+    // Perulangan forEach: menampilkan setiap item keranjang satu per satu.
+    keranjang.forEach((item: ItemKeranjang) => {
+        console.log(
+            String(nomor).padEnd(4) + item.kode.padEnd(6) + item.nama.padEnd(26) +
+            formatRupiah(item.harga).padEnd(12) + String(item.jumlah).padEnd(5) +
+            formatRupiah(hitungSubtotalItem(item))
+        );
+
+        // Compound assignment: naikkan nomor untuk baris berikutnya.
+        nomor++;
+    });
+    
+     // Ringkasan di bawah tabel: jenis item, jumlah porsi, dan subtotal.
+    console.log(garis("-", 66));
+    console.log(`Jenis item   : ${keranjang.length}`);
+    console.log(`Jumlah porsi : ${hitungJumlahPorsi()}`);
+    console.log(`Subtotal     : ${formatRupiah(hitungSubtotal())}`);
+    console.log(garis("=", 66));
+}
