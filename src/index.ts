@@ -209,8 +209,8 @@ async function main(): Promise<void> {
 
         switch (pilihan) {
             case "1":
-                // Fitur belum tersedia, akan dibuat pada Progress 4.
-                console.log("Fitur ini belum tersedia (Progress 4).");
+                // Menampilkan seluruh daftar menu (Read semua data).
+                tampilkanDaftarMenu();
                 break;
 
             case "2":
@@ -219,8 +219,8 @@ async function main(): Promise<void> {
                 break;
 
             case "3":
-                // Fitur belum tersedia, akan dibuat pada Progress 4.
-                console.log("Fitur ini belum tersedia (Progress 4).");
+                // Menampilkan isi keranjang pesanan.
+                tampilkanKeranjang();
                 break;
 
             case "4":
@@ -239,8 +239,8 @@ async function main(): Promise<void> {
                 break;
 
             case "7":
-                // Fitur belum tersedia, akan dibuat pada Progress 4.
-                console.log("Fitur ini belum tersedia (Progress 4).");
+                // Menampilkan detail satu menu berdasarkan kode (Read by ID).
+                await prosesLihatDetailMenu();
                 break;
 
             case "8":
@@ -270,7 +270,6 @@ async function main(): Promise<void> {
     console.log("\nTerima kasih telah menggunakan program ini.");
     terminal.close();
 }
-
 // Menjalankan fungsi utama dan menangani kesalahan.
 main().catch((error: unknown) => {
     console.error("Terjadi kesalahan:", error);
@@ -642,6 +641,34 @@ async function prosesLihatDetailMenu(): Promise<void> {
         const lagi: boolean = await tanyaYaTidak("Lihat detail menu lain? (y/n): ");
         selesai = !lagi;
     }
+}
+
+// Fungsi untuk menampilkan seluruh item yang ada di keranjang.
+function tampilkanKeranjang(): void {
+    console.log("\n=========== KERANJANG PESANAN ===========");
+
+    if (keranjang.length === 0) {
+        console.log("Keranjang masih kosong.");
+        return;
+    }
+
+    console.log(
+        "Kode".padEnd(8) + "Nama".padEnd(26) + "Harga".padEnd(14) +
+        "Jumlah".padEnd(10) + "Subtotal"
+    );
+    console.log(garis("-", 72));
+
+    for (const item of keranjang) {
+        console.log(
+            item.kode.padEnd(8) + item.nama.padEnd(26) +
+            formatRupiah(item.harga).padEnd(14) + String(item.jumlah).padEnd(10) +
+            formatRupiah(hitungSubtotalItem(item))
+        );
+    }
+
+    console.log(garis("-", 72));
+    console.log(`Total porsi: ${hitungJumlahPorsi()}`);
+    console.log(`Subtotal   : ${formatRupiah(hitungSubtotal())}`);
 }
 
 
