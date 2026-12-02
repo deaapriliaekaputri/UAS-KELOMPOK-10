@@ -486,3 +486,62 @@ async function prosesTambahPesanan(): Promise<void> {
     // Tampilkan ringkasan keranjang setelah selesai menambah.
     tampilkanRingkasanKeranjang();
 }
+
+// Fungsi untuk menentukan label status stok dari jumlah stok sebuah menu.
+// Parameter : stok (jumlah stok menu).
+// Return    : teks status ("Habis", "Menipis", atau "Tersedia").
+function tentukanStatusStok(stok: number): string {
+    // Stok 0 atau kurang berarti menu tidak bisa dipesan.
+    if (stok <= 0) {
+        return "Habis";
+    } else if (stok <= 5) {
+        // Stok 1 sampai 5 dianggap hampir habis.
+        return "Menipis";
+    }
+
+    // Selain itu stok dianggap aman.
+    return "Tersedia";
+}
+
+// Fungsi untuk menampilkan seluruh data menu dalam bentuk tabel rapi di terminal.
+// Jika data menu kosong, ditampilkan pesan khusus.
+function tampilkanDaftarMenu(): void {
+    console.log("\n=========== DAFTAR MENU ===========");
+
+    // Kasus tepi: tidak ada data menu sama sekali.
+    if (daftarMenu.length === 0) {
+        console.log("Daftar menu masih kosong.");
+        return;
+    }
+
+    // Penanda total stok seluruh menu (diisi di dalam perulangan).
+    let totalStok: number = 0;
+
+    // Judul kolom tabel; padEnd() membuat setiap kolom sejajar.
+    console.log(garis("=", 72));
+    console.log(
+        "No".padEnd(4) + "Kode".padEnd(6) + "Nama".padEnd(26) +
+        "Kategori".padEnd(10) + "Harga".padEnd(12) + "Stok".padEnd(6) + "Status"
+    );
+    console.log(garis("-", 72));
+
+    // Perulangan for biasa: indeks i dipakai untuk membuat nomor urut.
+    for (let i: number = 0; i < daftarMenu.length; i++) {
+        // Mengambil satu menu pada posisi ke-i.
+        const menu: MenuItem = daftarMenu[i]!;
+
+        // Menampilkan satu baris data menu.
+        console.log(
+            String(i + 1).padEnd(4) + menu.kode.padEnd(6) + menu.nama.padEnd(26) +
+            menu.kategori.padEnd(10) + formatRupiah(menu.harga).padEnd(12) +
+            String(menu.stok).padEnd(6) + tentukanStatusStok(menu.stok)
+        );
+
+        // Compound assignment: menambahkan stok menu ini ke total stok.
+        totalStok += menu.stok;
+    }
+
+    // Ringkasan di bawah tabel.
+    console.log(garis("=", 72));
+    console.log(`Total ${daftarMenu.length} menu | Total stok: ${totalStok}`);
+}
