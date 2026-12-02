@@ -486,3 +486,19 @@ async function prosesTambahPesanan(): Promise<void> {
     // Tampilkan ringkasan keranjang setelah selesai menambah.
     tampilkanRingkasanKeranjang();
 }
+
+// Fungsi untuk menentukan label status stok dari jumlah stok sebuah menu.
+// Parameter : stok (jumlah stok menu).
+// Return    : teks status ("Habis", "Menipis", atau "Tersedia").
+function tentukanStatusStok(stok: number): string {
+    // Stok 0 atau kurang berarti menu tidak bisa dipesan.
+    if (stok <= 0) {
+        return "Habis";
+    } else if (stok <= 5) {
+        // Stok 1 sampai 5 dianggap hampir habis.
+        return "Menipis";
+    }
+
+    // Selain itu stok dianggap aman.
+    return "Tersedia";
+}
