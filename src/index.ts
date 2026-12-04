@@ -789,3 +789,83 @@ async function prosesUbahPesanan(): Promise<void> {
     tampilkanRingkasanKeranjang();
 }
 
+// ======================================================
+// BLOK DELETE: HAPUS PESANAN BERDASARKAN KODE (ID)
+// Branch: feature/delete-pesanan
+// ======================================================
+
+// Fungsi utama fitur Delete: menghapus satu item dari keranjang dengan konfirmasi.
+// Alur: cek keranjang kosong -> tampilkan keranjang -> input kode -> validasi
+// -> tampilkan data -> konfirmasi (y/n) -> hapus dengan splice.
+function cariIndeksItemKeranjang(kode: string): number {
+    const kodeNormal: string = kode.trim().toUpperCase();
+    return keranjang.findIndex((item: ItemKeranjang) => item.kode === kodeNormal);
+}
+
+function hapusItemKeranjang(indeks: number): ItemKeranjang {
+    return keranjang.splice(indeks, 1)[0]!;
+}
+
+async function prosesHapusPesanan(): Promise<void> {
+    console.log("\n=========== HAPUS PESANAN ===========");
+
+    // Kasus tepi: tidak ada pesanan yang bisa dihapus.
+    if (keranjang.length === 0) {
+        console.log("Keranjang masih kosong. Tidak ada pesanan yang bisa dihapus.");
+        return;
+    }
+
+    // Penanda apakah pengguna sudah selesai menghapus pesanan.
+    let selesai: boolean = false;
+
+    // Perulangan while: diulang sampai pengguna batal, keranjang habis, atau tidak ingin lanjut.
+    while (!selesai) {
+        tampilkanKeranjang();
+        const kodeInput: string = await tanya("\nMasukkan kode menu yang dihapus (0 = batal): ");
+
+        // Pengguna memilih batal, hentikan perulangan.
+        if (kodeInput === "0") {
+            selesai = true;
+            continue;
+        }
+
+        // Validasi kode: tidak kosong dan ada di keranjang.
+        const cekKode: HasilValidasi = validasiKodeItemKeranjang(kodeInput);
+        if (!cekKode.valid) {
+            console.log(cekKode.pesan);
+            continue;
+        }
+
+        // Ambil item yang akan dihapus, lalu tampilkan datanya sebelum konfirmasi.
+        const indeks: number = cariIndeksItemKeranjang(kodeInput);
+        const item: ItemKeranjang | undefined = keranjang[indeks];
+        if (item === undefined) {
+            console.log("Kode menu tidak ditemukan di keranjang.");
+            continue;
+        }
+        tampilkanItemKeranjang(item, "DATA YANG AKAN DIHAPUS");
+
+        // Konfirmasi (y/n); jawaban lain ditolak dan pertanyaan diulang.
+        const yakin: boolean = await tanyaYaTidak(`Yakin hapus ${item.nama} dari keranjang? (y/n): `);
+
+        if (yakin) {
+            // Hapus dari array dengan splice, lalu tampilkan konfirmasi.
+            const terhapus: ItemKeranjang = hapusItemKeranjang(indeks);
+            console.log(`${terhapus.nama} berhasil dihapus dari keranjang.`);
+        } else {
+            console.log("Penghapusan dibatalkan. Keranjang tidak berubah.");
+        }
+
+        // Jika keranjang sudah habis, tidak ada yang bisa dihapus lagi.
+        if (keranjang.length === 0) {
+            console.log("Keranjang sekarang kosong.");
+            selesai = true;
+        } else {
+            // Tanya apakah ingin menghapus pesanan lain.
+            selesai = !(await tanyaYaTidak("Hapus pesanan lain? (y/n): "));
+        }
+    }
+
+    // Tampilkan ringkasan keranjang setelah selesai menghapus.
+    tampilkanRingkasanKeranjang();
+}
