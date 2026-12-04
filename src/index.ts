@@ -293,6 +293,29 @@ function validasiTeksTidakKosong(teks: string, namaField: string): HasilValidasi
     return { valid: true, pesan: "" };
 }
 
+// Memastikan kode menu yang dimasukkan sudah ada di keranjang.
+function validasiKodeItemKeranjang(kode: string): HasilValidasi {
+    const cekKosong: HasilValidasi = validasiTeksTidakKosong(kode, "Kode menu");
+    if (!cekKosong.valid) {
+        return cekKosong;
+    }
+
+    const kodeNormal: string = kode.trim().toUpperCase();
+    const ditemukan: boolean = keranjang.some(
+        (item: ItemKeranjang) => item.kode === kodeNormal
+    );
+    if (!ditemukan) {
+        return { valid: false, pesan: `Kode menu "${kode}" tidak ditemukan di keranjang.` };
+    }
+
+    return { valid: true, pesan: "" };
+}
+
+// Memeriksa apakah input kosong atau hanya berisi spasi, sehingga kolom dilewati.
+function apakahInputDilewati(teks: string): boolean {
+    return teks.trim() === "";
+}
+
 // Fungsi untuk memvalidasi jumlah pesanan terhadap stok yang tersedia.
 // Pemeriksaan dilakukan berurutan dan berhenti di kesalahan pertama:
 // kosong -> bukan angka -> negatif -> bukan bilangan bulat/nol -> melebihi stok.
@@ -415,11 +438,51 @@ function tampilkanItemDitambahkan(item: ItemKeranjang): void {
     console.log(`Berhasil menambahkan ${item.jumlah} x ${item.nama} (${formatRupiah(hitungSubtotalItem(item))}).`);
 }
 
+// Fungsi untuk menampilkan rincian satu item keranjang.
+function tampilkanItemKeranjang(item: ItemKeranjang, label: string): void {
+    console.log(`\n${label}:`);
+    console.log(`Kode    : ${item.kode}`);
+    console.log(`Nama    : ${item.nama}`);
+    console.log(`Harga   : ${formatRupiah(item.harga)}`);
+    console.log(`Jumlah  : ${item.jumlah}`);
+    console.log(`Subtotal: ${formatRupiah(hitungSubtotalItem(item))}`);
+}
+
 // Fungsi untuk menampilkan ringkasan singkat isi keranjang.
 // (Tampilan keranjang lengkap dibuat pada Progress 4.)
 function tampilkanRingkasanKeranjang(): void {
     console.log(`\nIsi keranjang: ${keranjang.length} jenis item | Subtotal: ${formatRupiah(hitungSubtotal())}`);
 }
+
+// Fungsi untuk menampilkan seluruh item di keranjang.
+function tampilkanKeranjang(): void {
+    console.log("\n=========== ISI KERANJANG ===========");
+
+    if (keranjang.length === 0) {
+        console.log("Keranjang masih kosong.");
+        return;
+    }
+
+    console.log("Kode".padEnd(8) + "Nama".padEnd(26) + "Harga".padEnd(14) + "Jumlah".padEnd(10) + "Subtotal");
+    console.log(garis("-", 72));
+
+    for (const item of keranjang) {
+        console.log(
+            item.kode.padEnd(8) + item.nama.padEnd(26) +
+            formatRupiah(item.harga).padEnd(14) + String(item.jumlah).padEnd(10) +
+            formatRupiah(hitungSubtotalItem(item))
+        );
+    }
+
+    console.log(garis("-", 72));
+    console.log(`Total jenis item: ${keranjang.length} | Subtotal: ${formatRupiah(hitungSubtotal())}`);
+}
+
+// Fungsi untuk mengubah jumlah item yang sudah ada di keranjang.
+function ubahJumlahItem(indeks: number, jumlah: number): void {
+    keranjang[indeks]!.jumlah = jumlah;
+}
+
 // Fungsi utama fitur Create: menambah item ke keranjang dengan validasi.
 // Alur tiap putaran: pilih kode -> validasi kode -> cek duplikat dan stok
 // -> input jumlah -> validasi jumlah -> simpan -> tanya tambah lagi.
@@ -643,117 +706,86 @@ async function prosesLihatDetailMenu(): Promise<void> {
     }
 }
 
-// Fungsi untuk menampilkan seluruh item yang ada di keranjang.
-function tampilkanKeranjang(): void {
-    console.log("\n=========== KERANJANG PESANAN ===========");
+// Fungsi utama fitur Update: mengubah jumlah pesanan di keranjang.
+// Alur: cek keranjang kosong -> tampilkan keranjang -> input kode -> validasi
+// -> tampilkan data lama -> input jumlah baru (Enter = lewati) -> validasi -> simpan.
+async function prosesUbahPesanan(): Promise<void> {
+    console.log("\n=========== UBAH JUMLAH PESANAN ===========");
 
+    // Kasus tepi: tidak ada pesanan yang bisa diubah.
     if (keranjang.length === 0) {
-        console.log("Keranjang masih kosong.");
+        console.log("Keranjang masih kosong. Tambahkan pesanan lewat menu 2.");
         return;
     }
 
-    console.log(
-        "Kode".padEnd(8) + "Nama".padEnd(26) + "Harga".padEnd(14) +
-        "Jumlah".padEnd(10) + "Subtotal"
-    );
-    console.log(garis("-", 72));
+    // Penanda apakah pengguna sudah selesai mengubah pesanan.
+    let selesai: boolean = false;
 
-    for (const item of keranjang) {
-        console.log(
-            item.kode.padEnd(8) + item.nama.padEnd(26) +
-            formatRupiah(item.harga).padEnd(14) + String(item.jumlah).padEnd(10) +
-            formatRupiah(hitungSubtotalItem(item))
+    // Perulangan while: diulang sampai pengguna batal atau tidak ingin lanjut.
+    while (!selesai) {
+        tampilkanKeranjang();
+        const kodeInput: string = await tanya("\nMasukkan kode menu yang diubah (0 = batal): ");
+
+        // Pengguna memilih batal, hentikan perulangan.
+        if (kodeInput === "0") {
+            selesai = true;
+            continue;
+        }
+
+        // Validasi kode: tidak kosong dan ada di keranjang.
+        const cekKode: HasilValidasi = validasiKodeItemKeranjang(kodeInput);
+        if (!cekKode.valid) {
+            console.log(cekKode.pesan);
+            continue;
+        }
+
+        // Ambil item yang akan diubah, lalu tampilkan data lamanya.
+        const indeks: number = keranjang.findIndex(
+            (item: ItemKeranjang) => item.kode === kodeInput.trim().toUpperCase()
         );
+        const item = keranjang[indeks];
+        if (item === undefined) {
+            console.log("Item tidak ditemukan di keranjang.");
+            continue;
+        }
+        tampilkanItemKeranjang(item, "DATA LAMA");
+
+        // Input jumlah baru; mengosongkan input berarti kolom dilewati (tidak diubah).
+        // Fungsi untuk mengambil stok menu berdasarkan kode
+        function ambilStokMenu(kode: string): number {
+            // Asumsi: ada array/list menu yang berisi data stok, misal: daftarMenu
+            // Ganti dengan logika sesuai struktur data menu di aplikasi Anda
+            const menu = daftarMenu.find((m: any) => m.kode === kode);
+            return menu ? menu.stok : 0;
+        }
+        const stok: number = ambilStokMenu(item.kode);
+        const jumlahInput: string = await tanya(
+            `Jumlah baru (stok ${stok}, kosongkan untuk melewati): `
+        );
+
+        if (apakahInputDilewati(jumlahInput)) {
+            // Kolom dilewati: data tetap seperti semula.
+            console.log("Jumlah tidak diubah.");
+        } else {
+            // Validasi jumlah baru: angka bulat valid dan tidak melebihi stok.
+            const cekJumlah: HasilValidasi = validasiJumlah(jumlahInput, stok);
+            if (!cekJumlah.valid) {
+                console.log(cekJumlah.pesan);
+                continue; // ulangi dari awal tanpa mengubah data
+            }
+
+            // Simpan jumlah baru ke keranjang (operasi Update).
+            const jumlahLama: number = item.jumlah;
+            ubahJumlahItem(indeks, inputAngka(jumlahInput));
+            console.log(`Jumlah ${item.nama} diubah dari ${jumlahLama} menjadi ${item.jumlah}.`);
+            tampilkanItemKeranjang(keranjang[indeks]!, "DATA BARU");
+        }
+
+        // Tanya apakah ingin mengubah pesanan lain; jawaban "tidak" mengakhiri perulangan.
+        selesai = !(await tanyaYaTidak("Ubah pesanan lain? (y/n): "));
     }
 
-    console.log(garis("-", 72));
-    console.log(`Total porsi: ${hitungJumlahPorsi()}`);
-    console.log(`Subtotal   : ${formatRupiah(hitungSubtotal())}`);
+    // Tampilkan ringkasan keranjang setelah selesai mengubah.
+    tampilkanRingkasanKeranjang();
 }
-
-// Fungsi untuk mencari posisi (indeks) item keranjang berdasarkan kode menu (ID).
-// Pencarian tidak peka huruf besar/kecil ("m01" sama dengan "M01").
-// Parameter : kode (kode menu yang dicari).
-// Return    : indeks item di array keranjang, atau -1 jika tidak ditemukan.
-function cariIndeksItemKeranjang(kode: string): number {
-    // findIndex mengembalikan -1 jika tidak ada item yang cocok.
-    return keranjang.findIndex(
-        (item: ItemKeranjang) => item.kode === kode.trim().toUpperCase()
-    );
-}
-
-// Fungsi untuk memvalidasi kode item yang akan diubah atau dihapus.
-// Pemeriksaan berurutan: tidak kosong -> ada di keranjang.
-// Parameter : kode (input pengguna).
-// Return    : HasilValidasi (valid + pesan kesalahan).
-function validasiKodeItemKeranjang(kode: string): HasilValidasi {
-    // 1. Tolak input kosong.
-    const cekKosong: HasilValidasi = validasiTeksTidakKosong(kode, "Kode menu");
-    if (!cekKosong.valid) {
-        return cekKosong;
-    }
-
-    // 2. Tolak kode yang tidak ada di keranjang.
-    if (cariIndeksItemKeranjang(kode) === -1) {
-        return { valid: false, pesan: `Kode "${kode}" tidak ditemukan di keranjang.` };
-    }
-
-    // Lolos semua pemeriksaan.
-    return { valid: true, pesan: "" };
-}
-
-// Fungsi untuk mengetahui apakah pengguna melewati kolom (menekan Enter tanpa mengetik).
-// Parameter : teks (input pengguna).
-// Return    : true jika input kosong (kolom dilewati), false jika ada isinya.
-function apakahInputDilewati(teks: string): boolean {
-    return teks.trim() === "";
-}
-
-// Fungsi untuk mengambil stok terkini sebuah menu dari daftarMenu.
-// Parameter : kode (kode menu).
-// Return    : jumlah stok, atau 0 jika menu tidak ditemukan.
-function ambilStokMenu(kode: string): number {
-    const menu: MenuItem | undefined = cariMenuByKode(kode);
-
-    // Jika menu tidak ada, anggap stok 0 agar tidak ada pesanan yang lolos.
-    if (menu === undefined) {
-        return 0;
-    }
-
-    return menu.stok;
-}
-
-// Fungsi untuk menampilkan satu item keranjang dengan judul tertentu
-// (dipakai untuk "DATA LAMA", "DATA BARU", atau "DATA YANG AKAN DIHAPUS").
-// Parameter : item (item keranjang), judul (teks judul blok).
-function tampilkanItemKeranjang(item: ItemKeranjang, judul: string): void {
-    console.log(`\n--- ${judul} ---`);
-    console.log(`Kode     : ${item.kode}`);
-    console.log(`Nama     : ${item.nama}`);
-    console.log(`Harga    : ${formatRupiah(item.harga)}`);
-    console.log(`Jumlah   : ${item.jumlah}`);
-    console.log(`Subtotal : ${formatRupiah(hitungSubtotalItem(item))}`);
-}
-
-// Fungsi untuk mengubah jumlah item keranjang pada indeks tertentu (operasi Update).
-// Parameter : indeks (posisi item), jumlahBaru (jumlah yang sudah tervalidasi).
-function ubahJumlahItem(indeks: number, jumlahBaru: number): void {
-    const item = keranjang[indeks];
-    if (item !== undefined) {
-        item.jumlah = jumlahBaru;
-    }
-}
-
-// Fungsi untuk menghapus satu item dari keranjang (operasi Delete).
-// Parameter : indeks (posisi item yang dihapus).
-// Return    : item yang dihapus, agar bisa ditampilkan sebagai konfirmasi.
-function hapusItemKeranjang(indeks: number): ItemKeranjang {
-    // splice(indeks, 1) membuang tepat satu elemen; array tetap rapat (tanpa lubang).
-    const item = keranjang.splice(indeks, 1)[0];
-    if (item === undefined) {
-        throw new RangeError("Indeks item keranjang tidak valid.");
-    }
-    return item;
-}
-
 
