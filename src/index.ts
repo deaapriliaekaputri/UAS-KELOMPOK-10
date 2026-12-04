@@ -723,3 +723,16 @@ function ambilStokMenu(kode: string): number {
     return menu.stok;
 }
 
+// Fungsi untuk menampilkan satu item keranjang dengan judul tertentu
+// (dipakai untuk "DATA LAMA", "DATA BARU", atau "DATA YANG AKAN DIHAPUS").
+// Parameter : item (item keranjang), judul (teks judul blok).
+function tampilkanItemKeranjang(item: ItemKeranjang, judul: string): void {
+    console.log(`\n--- ${judul} ---`);
+    console.log(`Kode     : ${item.kode}`);
+    console.log(`Nama     : ${item.nama}`);
+    console.log(`Harga    : ${formatRupiah(item.harga)}`);
+    console.log(`Jumlah   : ${item.jumlah}`);
+    console.log(`Subtotal : ${formatRupiah(hitungSubtotalItem(item))}`);
+}
+
+
