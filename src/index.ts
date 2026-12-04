@@ -209,8 +209,8 @@ async function main(): Promise<void> {
 
         switch (pilihan) {
             case "1":
-                // Fitur belum tersedia, akan dibuat pada Progress 4.
-                console.log("Fitur ini belum tersedia (Progress 4).");
+                // Menampilkan seluruh daftar menu (Read semua data).
+                tampilkanDaftarMenu();
                 break;
 
             case "2":
@@ -219,8 +219,8 @@ async function main(): Promise<void> {
                 break;
 
             case "3":
-                // Fitur belum tersedia, akan dibuat pada Progress 4.
-                console.log("Fitur ini belum tersedia (Progress 4).");
+                // Menampilkan isi keranjang pesanan.
+                tampilkanKeranjang();
                 break;
 
             case "4":
@@ -239,8 +239,8 @@ async function main(): Promise<void> {
                 break;
 
             case "7":
-                // Fitur belum tersedia, akan dibuat pada Progress 4.
-                console.log("Fitur ini belum tersedia (Progress 4).");
+                // Menampilkan detail satu menu berdasarkan kode (Read by ID).
+                await prosesLihatDetailMenu();
                 break;
 
             case "8":
@@ -270,7 +270,6 @@ async function main(): Promise<void> {
     console.log("\nTerima kasih telah menggunakan program ini.");
     terminal.close();
 }
-
 // Menjalankan fungsi utama dan menangani kesalahan.
 main().catch((error: unknown) => {
     console.error("Terjadi kesalahan:", error);
