@@ -671,4 +671,14 @@ function tampilkanKeranjang(): void {
     console.log(`Subtotal   : ${formatRupiah(hitungSubtotal())}`);
 }
 
+// Fungsi untuk mencari posisi (indeks) item keranjang berdasarkan kode menu (ID).
+// Pencarian tidak peka huruf besar/kecil ("m01" sama dengan "M01").
+// Parameter : kode (kode menu yang dicari).
+// Return    : indeks item di array keranjang, atau -1 jika tidak ditemukan.
+function cariIndeksItemKeranjang(kode: string): number {
+    // findIndex mengembalikan -1 jika tidak ada item yang cocok.
+    return keranjang.findIndex(
+        (item: ItemKeranjang) => item.kode === kode.trim().toUpperCase()
+    );
+}
 
