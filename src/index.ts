@@ -868,6 +868,7 @@ async function prosesHapusPesanan(): Promise<void> {
 
     // Tampilkan ringkasan keranjang setelah selesai menghapus.
     tampilkanRingkasanKeranjang();
+<<<<<<< HEAD
 }// ======================================================================
 // PROGRESS 6 - BRANCH 2 : feature/search-input   (ANGGOTA 2)
 // Isi: input dan validasi kriteria pencarian dari pengguna.
@@ -950,3 +951,80 @@ async function inputBatasHarga(label: string, nilaiDefault: number): Promise<num
 
     return hasil;
 }
+=======
+}
+
+// kategori berisi "" jika pengguna tidak memfilter kategori.
+interface KriteriaCari {
+    kataKunci: string;
+    kategori: string;
+    hargaMin: number;
+    hargaMaks: number;
+}
+
+// Fungsi untuk memeriksa apakah nama atau kode menu memuat kata kunci.
+// Pencarian tidak peka huruf besar/kecil ("POPcorn" cocok dengan "Popcorn Asin").
+// Parameter : menu (data menu yang diperiksa), kataKunci (teks yang dicari).
+// Return    : true jika cocok, false jika tidak.
+function cocokKataKunci(menu: MenuItem, kataKunci: string): boolean {
+    // Kata kunci kosong berarti pengguna tidak membatasi nama, jadi semua menu cocok.
+    if (kataKunci === "") {
+        return true;
+    }
+
+    // Ubah kedua sisi ke huruf kecil agar perbandingan tidak peka huruf besar/kecil.
+    const kunci: string = kataKunci.toLowerCase();
+
+    // includes() memeriksa apakah teks memuat kata kunci; || berarti cukup salah satu cocok.
+    return menu.nama.toLowerCase().includes(kunci) || menu.kode.toLowerCase().includes(kunci);
+}
+
+// Fungsi untuk menyaring daftarMenu berdasarkan seluruh kriteria sekaligus.
+// Parameter : kriteria (kata kunci, kategori, rentang harga).
+// Return    : array menu yang lolos semua kriteria (bisa kosong).
+function cariMenu(kriteria: KriteriaCari): MenuItem[] {
+    // filter() membuat array baru berisi menu yang fungsi di dalamnya bernilai true.
+    return daftarMenu.filter((menu: MenuItem) => {
+        // Kategori kosong berarti semua kategori diterima.
+        const cocokKategori: boolean = kriteria.kategori === "" || menu.kategori === kriteria.kategori;
+
+        // Harga harus berada di dalam rentang minimum dan maksimum (kedua batas ikut dihitung).
+        const cocokHarga: boolean = menu.harga >= kriteria.hargaMin && menu.harga <= kriteria.hargaMaks;
+
+        // Menu lolos hanya jika kata kunci, kategori, DAN harga cocok (operator &&).
+        return cocokKataKunci(menu, kriteria.kataKunci) && cocokKategori && cocokHarga;
+    });
+}
+
+// Fungsi untuk menampilkan ringkasan angka dari hasil pencarian (rata-rata harga, selisih, nilai stok).
+// Parameter : hasil (menu hasil pencarian, minimal 1 data).
+// Return    : tidak ada (void).
+function tampilkanRingkasanHasil(hasil: MenuItem[]): void {
+    let totalHarga: number = 0;
+    let nilaiStok: number = 0;
+
+    // for...of menjumlahkan harga dan nilai stok seluruh hasil.
+    for (const menu of hasil) {
+        // Compound assignment +=: akumulasi total harga.
+        totalHarga += menu.harga;
+
+        // Compound assignment *=: nilai stok satu menu = harga x stok.
+        let nilai: number = menu.harga;
+        nilai *= menu.stok;
+        nilaiStok += nilai;
+    }
+
+    // Compound assignment /=: rata-rata harga = total harga dibagi jumlah hasil.
+    let rataRata: number = totalHarga;
+    rataRata /= hasil.length;
+
+    // Compound assignment -=: selisih = harga termahal dikurangi harga termurah.
+    const daftarHarga: number[] = hasil.map((menu: MenuItem) => menu.harga);
+    let selisih: number = Math.max(...daftarHarga);
+    selisih -= Math.min(...daftarHarga);
+
+    console.log(`Rata-rata harga : ${formatRupiah(Math.round(rataRata))}`);
+    console.log(`Selisih harga   : ${formatRupiah(selisih)} (termahal - termurah)`);
+    console.log(`Nilai stok      : ${formatRupiah(nilaiStok)}`);
+}
+>>>>>>> origin/develop
