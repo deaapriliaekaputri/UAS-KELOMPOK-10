@@ -735,4 +735,10 @@ function tampilkanItemKeranjang(item: ItemKeranjang, judul: string): void {
     console.log(`Subtotal : ${formatRupiah(hitungSubtotalItem(item))}`);
 }
 
+// Fungsi untuk mengubah jumlah item keranjang pada indeks tertentu (operasi Update).
+// Parameter : indeks (posisi item), jumlahBaru (jumlah yang sudah tervalidasi).
+function ubahJumlahItem(indeks: number, jumlahBaru: number): void {
+    keranjang[indeks].jumlah = jumlahBaru;
+}
+
 
