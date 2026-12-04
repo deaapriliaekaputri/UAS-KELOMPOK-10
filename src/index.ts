@@ -682,3 +682,24 @@ function cariIndeksItemKeranjang(kode: string): number {
     );
 }
 
+// Fungsi untuk memvalidasi kode item yang akan diubah atau dihapus.
+// Pemeriksaan berurutan: tidak kosong -> ada di keranjang.
+// Parameter : kode (input pengguna).
+// Return    : HasilValidasi (valid + pesan kesalahan).
+function validasiKodeItemKeranjang(kode: string): HasilValidasi {
+    // 1. Tolak input kosong.
+    const cekKosong: HasilValidasi = validasiTeksTidakKosong(kode, "Kode menu");
+    if (!cekKosong.valid) {
+        return cekKosong;
+    }
+
+    // 2. Tolak kode yang tidak ada di keranjang.
+    if (cariIndeksItemKeranjang(kode) === -1) {
+        return { valid: false, pesan: `Kode "${kode}" tidak ditemukan di keranjang.` };
+    }
+
+    // Lolos semua pemeriksaan.
+    return { valid: true, pesan: "" };
+}
+
+
