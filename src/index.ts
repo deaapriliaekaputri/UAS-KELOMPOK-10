@@ -738,7 +738,22 @@ function tampilkanItemKeranjang(item: ItemKeranjang, judul: string): void {
 // Fungsi untuk mengubah jumlah item keranjang pada indeks tertentu (operasi Update).
 // Parameter : indeks (posisi item), jumlahBaru (jumlah yang sudah tervalidasi).
 function ubahJumlahItem(indeks: number, jumlahBaru: number): void {
-    keranjang[indeks].jumlah = jumlahBaru;
+    const item = keranjang[indeks];
+    if (item !== undefined) {
+        item.jumlah = jumlahBaru;
+    }
+}
+
+// Fungsi untuk menghapus satu item dari keranjang (operasi Delete).
+// Parameter : indeks (posisi item yang dihapus).
+// Return    : item yang dihapus, agar bisa ditampilkan sebagai konfirmasi.
+function hapusItemKeranjang(indeks: number): ItemKeranjang {
+    // splice(indeks, 1) membuang tepat satu elemen; array tetap rapat (tanpa lubang).
+    const item = keranjang.splice(indeks, 1)[0];
+    if (item === undefined) {
+        throw new RangeError("Indeks item keranjang tidak valid.");
+    }
+    return item;
 }
 
 
