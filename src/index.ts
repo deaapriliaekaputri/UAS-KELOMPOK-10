@@ -709,4 +709,17 @@ function apakahInputDilewati(teks: string): boolean {
     return teks.trim() === "";
 }
 
+// Fungsi untuk mengambil stok terkini sebuah menu dari daftarMenu.
+// Parameter : kode (kode menu).
+// Return    : jumlah stok, atau 0 jika menu tidak ditemukan.
+function ambilStokMenu(kode: string): number {
+    const menu: MenuItem | undefined = cariMenuByKode(kode);
+
+    // Jika menu tidak ada, anggap stok 0 agar tidak ada pesanan yang lolos.
+    if (menu === undefined) {
+        return 0;
+    }
+
+    return menu.stok;
+}
 
