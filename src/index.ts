@@ -593,3 +593,55 @@ function tampilkanDetailMenu(menu: MenuItem, posisi: number): void {
     console.log(garis("-", 41));
 }
 
+// Fungsi utama fitur Read detail: meminta kode menu lalu menampilkan detailnya.
+// Alur: cek data kosong -> input kode -> validasi -> findIndex -> tampilkan -> tanya ulang.
+async function prosesLihatDetailMenu(): Promise<void> {
+    console.log("\n=========== DETAIL MENU ===========");
+
+    // Kasus tepi: tidak ada data menu yang bisa dilihat.
+    if (daftarMenu.length === 0) {
+        console.log("Daftar menu masih kosong, tidak ada detail yang bisa ditampilkan.");
+        return;
+    }
+
+    // Penanda apakah pengguna sudah selesai melihat detail.
+    let selesai: boolean = false;
+
+    // Perulangan while: diulang sampai pengguna batal atau tidak ingin lanjut.
+    while (!selesai) {
+        const kodeInput: string = await tanya("Masukkan kode menu (0 = batal): ");
+
+        // Pengguna memilih batal, hentikan perulangan.
+        if (kodeInput === "0") {
+            selesai = true;
+            continue;
+        }
+
+        // Validasi: kode tidak boleh kosong.
+        const cekKode: HasilValidasi = validasiTeksTidakKosong(kodeInput, "Kode menu");
+        if (!cekKode.valid) {
+            console.log(cekKode.pesan);
+            continue;
+        }
+
+        // findIndex mengembalikan -1 jika kode tidak ada (huruf besar/kecil tidak berpengaruh).
+        const indeks: number = daftarMenu.findIndex(
+            (menu: MenuItem) => menu.kode === kodeInput.toUpperCase()
+        );
+
+        // Kasus tepi: kode tidak ditemukan.
+        if (indeks === -1) {
+            console.log(`Menu dengan kode "${kodeInput}" tidak ditemukan.`);
+            continue;
+        }
+
+        // Kode ditemukan: tampilkan detail (posisi + 1 agar urutan mulai dari 1).
+        tampilkanDetailMenu(daftarMenu[indeks]!, indeks + 1);
+
+        // Tanya apakah ingin melihat menu lain; jawaban "tidak" mengakhiri perulangan.
+        const lagi: boolean = await tanyaYaTidak("Lihat detail menu lain? (y/n): ");
+        selesai = !lagi;
+    }
+}
+
+
