@@ -868,4 +868,85 @@ async function prosesHapusPesanan(): Promise<void> {
 
     // Tampilkan ringkasan keranjang setelah selesai menghapus.
     tampilkanRingkasanKeranjang();
+}// ======================================================================
+// PROGRESS 6 - BRANCH 2 : feature/search-input   (ANGGOTA 2)
+// Isi: input dan validasi kriteria pencarian dari pengguna.
+// Fungsi: pilihKategoriPencarian, inputBatasHarga
+//
+// CARA PAKAI: salin kode di bawah garis "KODE" ke src/index.ts, tepat di antara
+//   // [BRANCH 2] ...   dan   // [AKHIR BRANCH 2]
+// Commit per fungsi (kecil dan sering), jangan sekaligus.
+// Hanya memakai fungsi yang sudah ada (tanya, inputAngka, apakahInputDilewati),
+// sehingga bisa dikompilasi sendiri.
+// ======================================================================
+// ======================== KODE ========================
+
+// Fungsi untuk meminta pengguna memilih filter kategori; diulang sampai pilihan valid.
+// Return    : nama kategori, atau "" jika pengguna memilih semua kategori.
+async function pilihKategoriPencarian(): Promise<string> {
+    // undefined berarti pengguna belum memberi pilihan yang valid.
+    let kategori: string | undefined = undefined;
+
+    // Ulangi pertanyaan selama pilihan belum valid.
+    while (kategori === undefined) {
+        console.log("\nFilter kategori:");
+        console.log("  1. Semua kategori");
+        console.log("  2. Makanan");
+        console.log("  3. Minuman");
+        console.log("  4. Paket");
+        const pilihan: string = await tanya("Pilih kategori (1-4): ");
+
+        // switch memetakan nomor pilihan menjadi nama kategori.
+        switch (pilihan) {
+            case "1":
+                kategori = "";
+                break;
+            case "2":
+                kategori = "Makanan";
+                break;
+            case "3":
+                kategori = "Minuman";
+                break;
+            case "4":
+                kategori = "Paket";
+                break;
+            default:
+                // Pilihan di luar 1-4 ditolak, perulangan berlanjut.
+                console.log("Pilihan kategori tidak valid. Ketik angka 1-4.");
+                break;
+        }
+    }
+
+    return kategori;
+}
+
+// Fungsi untuk meminta batas harga (minimum atau maksimum) dengan validasi.
+// Menekan Enter tanpa mengetik berarti batas dilewati dan memakai nilaiDefault.
+// Parameter : label (nama batas untuk pertanyaan), nilaiDefault (nilai jika dilewati).
+// Return    : angka batas harga yang valid.
+async function inputBatasHarga(label: string, nilaiDefault: number): Promise<number> {
+    let hasil: number = nilaiDefault;
+    let valid: boolean = false;
+
+    // Ulangi sampai input valid atau dilewati.
+    while (!valid) {
+        const teks: string = await tanya(`${label} (Enter = lewati): `);
+
+        if (apakahInputDilewati(teks)) {
+            // Kolom dilewati: pakai nilai default.
+            valid = true;
+        } else if (isNaN(inputAngka(teks))) {
+            // Input bukan angka.
+            console.log("Harga harus berupa angka.");
+        } else if (inputAngka(teks) < 0) {
+            // Harga tidak boleh negatif.
+            console.log("Harga tidak boleh negatif.");
+        } else {
+            // Input lolos semua pemeriksaan.
+            hasil = inputAngka(teks);
+            valid = true;
+        }
+    }
+
+    return hasil;
 }
