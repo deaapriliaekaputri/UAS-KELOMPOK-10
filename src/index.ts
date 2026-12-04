@@ -868,8 +868,9 @@ async function prosesHapusPesanan(): Promise<void> {
 
     // Tampilkan ringkasan keranjang setelah selesai menghapus.
     tampilkanRingkasanKeranjang();
-<<<<<<< HEAD
-}// ======================================================================
+}
+
+// ======================================================================
 // PROGRESS 6 - BRANCH 2 : feature/search-input   (ANGGOTA 2)
 // Isi: input dan validasi kriteria pencarian dari pengguna.
 // Fungsi: pilihKategoriPencarian, inputBatasHarga
@@ -951,8 +952,6 @@ async function inputBatasHarga(label: string, nilaiDefault: number): Promise<num
 
     return hasil;
 }
-=======
-}
 
 // kategori berisi "" jika pengguna tidak memfilter kategori.
 interface KriteriaCari {
@@ -1027,4 +1026,3 @@ function tampilkanRingkasanHasil(hasil: MenuItem[]): void {
     console.log(`Selisih harga   : ${formatRupiah(selisih)} (termahal - termurah)`);
     console.log(`Nilai stok      : ${formatRupiah(nilaiStok)}`);
 }
->>>>>>> origin/develop
