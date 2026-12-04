@@ -545,3 +545,51 @@ function tampilkanDaftarMenu(): void {
     console.log(garis("=", 72));
     console.log(`Total ${daftarMenu.length} menu | Total stok: ${totalStok}`);
 }
+
+// Fungsi untuk menampilkan detail lengkap satu menu.
+// Parameter : menu (data menu yang ditemukan), posisi (urutan menu di daftar, mulai dari 1).
+// Return    : tidak ada (void).
+function tampilkanDetailMenu(menu: MenuItem, posisi: number): void {
+    // Keterangan tambahan ditentukan dari kategori menu memakai switch.
+    let keterangan: string = "";
+    switch (menu.kategori) {
+        case "Makanan":
+            keterangan = "Camilan untuk menemani film.";
+            break;
+        case "Minuman":
+            keterangan = "Minuman penyegar saat menonton.";
+            break;
+        case "Paket":
+            keterangan = "Paket hemat gabungan makanan dan minuman.";
+            break;
+        default:
+            // Kategori di luar tiga kategori di atas.
+            keterangan = "-";
+            break;
+    }
+
+    // Status ketersediaan ditentukan dengan if bersarang (nested).
+    let status: string = "";
+    if (menu.stok > 0) {
+        if (menu.stok <= 5) {
+            // Stok masih ada tetapi hampir habis.
+            status = `Tersedia, stok menipis (${menu.stok})`;
+        } else {
+            status = `Tersedia (${menu.stok})`;
+        }
+    } else {
+        status = "Habis";
+    }
+
+    // Menampilkan seluruh properti menu.
+    console.log("\n------------- DETAIL MENU -------------");
+    console.log(`Urutan di daftar : ${posisi}`);
+    console.log(`Kode             : ${menu.kode}`);
+    console.log(`Nama             : ${menu.nama}`);
+    console.log(`Kategori         : ${menu.kategori}`);
+    console.log(`Harga            : ${formatRupiah(menu.harga)}`);
+    console.log(`Status stok      : ${status}`);
+    console.log(`Keterangan       : ${keterangan}`);
+    console.log(garis("-", 41));
+}
+
