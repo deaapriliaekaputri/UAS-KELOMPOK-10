@@ -702,4 +702,11 @@ function validasiKodeItemKeranjang(kode: string): HasilValidasi {
     return { valid: true, pesan: "" };
 }
 
+// Fungsi untuk mengetahui apakah pengguna melewati kolom (menekan Enter tanpa mengetik).
+// Parameter : teks (input pengguna).
+// Return    : true jika input kosong (kolom dilewati), false jika ada isinya.
+function apakahInputDilewati(teks: string): boolean {
+    return teks.trim() === "";
+}
+
 
