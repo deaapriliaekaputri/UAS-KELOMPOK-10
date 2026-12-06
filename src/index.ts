@@ -700,7 +700,7 @@ async function prosesUbahPesanan(): Promise<void> {
 
     // Perulangan while: diulang sampai pengguna batal atau tidak ingin lanjut.
     while (!selesai) {
-        tampilkanRingkasanKeranjang();
+        tampilkanKeranjang();
         const kodeInput: string = await tanya("\nMasukkan kode menu yang diubah (0 = batal): ");
 
         // Pengguna memilih batal, hentikan perulangan.
@@ -717,18 +717,12 @@ async function prosesUbahPesanan(): Promise<void> {
         }
 
         // Ambil item yang akan diubah, lalu tampilkan data lamanya.
-        const indeks: number = keranjang.findIndex(
-            (item: ItemKeranjang) => item.kode === kodeInput.toUpperCase()
-        );
-        const item: ItemKeranjang | undefined = keranjang[indeks];
-        if (!item) {
-            console.log("Item tidak ditemukan di keranjang.");
-            continue;
-        }
+        const indeks: number = cariIndeksItemKeranjang(kodeInput);
+        const item: ItemKeranjang = keranjang[indeks];
         tampilkanItemKeranjang(item, "DATA LAMA");
 
         // Input jumlah baru; mengosongkan input berarti kolom dilewati (tidak diubah).
-        const stok: number = cariMenuByKode(item.kode)?.stok ?? 0;
+        const stok: number = ambilStokMenu(item.kode);
         const jumlahInput: string = await tanya(
             `Jumlah baru (stok ${stok}, kosongkan untuk melewati): `
         );
@@ -747,13 +741,8 @@ async function prosesUbahPesanan(): Promise<void> {
             // Simpan jumlah baru ke keranjang (operasi Update).
             const jumlahLama: number = item.jumlah;
             ubahJumlahItem(indeks, inputAngka(jumlahInput));
-            const itemBaru: ItemKeranjang | undefined = keranjang[indeks];
-            if (!itemBaru) {
-                console.log("Item tidak ditemukan di keranjang.");
-                continue;
-            }
-            console.log(`Jumlah ${item.nama} diubah dari ${jumlahLama} menjadi ${itemBaru.jumlah}.`);
-            tampilkanItemKeranjang(itemBaru, "DATA BARU");
+            console.log(Jumlah ${item.nama} diubah dari ${jumlahLama} menjadi ${keranjang[indeks].jumlah}.);
+            tampilkanItemKeranjang(keranjang[indeks], "DATA BARU");
         }
 
         // Tanya apakah ingin mengubah pesanan lain; jawaban "tidak" mengakhiri perulangan.
@@ -763,4 +752,3 @@ async function prosesUbahPesanan(): Promise<void> {
     // Tampilkan ringkasan keranjang setelah selesai mengubah.
     tampilkanRingkasanKeranjang();
 }
-
