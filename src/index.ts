@@ -455,6 +455,30 @@ function tampilkanRingkasanKeranjang(): void {
     console.log(`\nIsi keranjang: ${keranjang.length} jenis item | Subtotal: ${formatRupiah(hitungSubtotal())}`);
 }
 
+// Fungsi untuk menampilkan seluruh item di keranjang.
+function tampilkanKeranjang(): void {
+    console.log("\n=========== ISI KERANJANG ===========");
+
+    if (keranjang.length === 0) {
+        console.log("Keranjang masih kosong.");
+        return;
+    }
+
+    console.log("Kode".padEnd(8) + "Nama".padEnd(26) + "Harga".padEnd(14) + "Jumlah".padEnd(10) + "Subtotal");
+    console.log(garis("-", 72));
+
+    for (const item of keranjang) {
+        console.log(
+            item.kode.padEnd(8) + item.nama.padEnd(26) +
+            formatRupiah(item.harga).padEnd(14) + String(item.jumlah).padEnd(10) +
+            formatRupiah(hitungSubtotalItem(item))
+        );
+    }
+
+    console.log(garis("-", 72));
+    console.log(`Total jenis item: ${keranjang.length} | Subtotal: ${formatRupiah(hitungSubtotal())}`);
+}
+
 // Fungsi untuk mengubah jumlah item yang sudah ada di keranjang.
 function ubahJumlahItem(indeks: number, jumlah: number): void {
     keranjang[indeks]!.jumlah = jumlah;
@@ -717,11 +741,24 @@ async function prosesUbahPesanan(): Promise<void> {
         }
 
         // Ambil item yang akan diubah, lalu tampilkan data lamanya.
-        const indeks: number = cariIndeksItemKeranjang(kodeInput);
-        const item: ItemKeranjang = keranjang[indeks];
+        const indeks: number = keranjang.findIndex(
+            (item: ItemKeranjang) => item.kode === kodeInput.trim().toUpperCase()
+        );
+        const item = keranjang[indeks];
+        if (item === undefined) {
+            console.log("Item tidak ditemukan di keranjang.");
+            continue;
+        }
         tampilkanItemKeranjang(item, "DATA LAMA");
 
         // Input jumlah baru; mengosongkan input berarti kolom dilewati (tidak diubah).
+        // Fungsi untuk mengambil stok menu berdasarkan kode
+        function ambilStokMenu(kode: string): number {
+            // Asumsi: ada array/list menu yang berisi data stok, misal: daftarMenu
+            // Ganti dengan logika sesuai struktur data menu di aplikasi Anda
+            const menu = daftarMenu.find((m: any) => m.kode === kode);
+            return menu ? menu.stok : 0;
+        }
         const stok: number = ambilStokMenu(item.kode);
         const jumlahInput: string = await tanya(
             `Jumlah baru (stok ${stok}, kosongkan untuk melewati): `
@@ -741,8 +778,8 @@ async function prosesUbahPesanan(): Promise<void> {
             // Simpan jumlah baru ke keranjang (operasi Update).
             const jumlahLama: number = item.jumlah;
             ubahJumlahItem(indeks, inputAngka(jumlahInput));
-            console.log(Jumlah ${item.nama} diubah dari ${jumlahLama} menjadi ${keranjang[indeks].jumlah}.);
-            tampilkanItemKeranjang(keranjang[indeks], "DATA BARU");
+            console.log(`Jumlah ${item.nama} diubah dari ${jumlahLama} menjadi ${item.jumlah}.`);
+            tampilkanItemKeranjang(keranjang[indeks]!, "DATA BARU");
         }
 
         // Tanya apakah ingin mengubah pesanan lain; jawaban "tidak" mengakhiri perulangan.
@@ -752,3 +789,4 @@ async function prosesUbahPesanan(): Promise<void> {
     // Tampilkan ringkasan keranjang setelah selesai mengubah.
     tampilkanRingkasanKeranjang();
 }
+
