@@ -878,6 +878,29 @@ interface KriteriaCari {
     hargaMaks: number;
 }
 
+// Meminta pengguna memilih kategori pencarian (kosong berarti semua kategori).
+async function pilihKategoriPencarian(): Promise<string> {
+    console.log("Kategori: 1. Makanan | 2. Minuman | 3. Paket | 0. Semua");
+
+    while (true) {
+        const pilihan: string = await tanya("Pilih kategori (0-3): ");
+
+        switch (pilihan) {
+            case "1":
+                return "Makanan";
+            case "2":
+                return "Minuman";
+            case "3":
+                return "Paket";
+            case "0":
+            case "":
+                return "";
+            default:
+                console.log("Pilihan kategori tidak valid. Masukkan angka 0 sampai 3.");
+        }
+    }
+}
+
 // Fungsi untuk memeriksa apakah nama atau kode menu memuat kata kunci.
 // Pencarian tidak peka huruf besar/kecil ("POPcorn" cocok dengan "Popcorn Asin").
 // Parameter : menu (data menu yang diperiksa), kataKunci (teks yang dicari).
@@ -942,4 +965,115 @@ function tampilkanRingkasanHasil(hasil: MenuItem[]): void {
     console.log(`Rata-rata harga : ${formatRupiah(Math.round(rataRata))}`);
     console.log(`Selisih harga   : ${formatRupiah(selisih)} (termahal - termurah)`);
     console.log(`Nilai stok      : ${formatRupiah(nilaiStok)}`);
+}
+
+// Fungsi untuk menampilkan hasil pencarian beserta jumlah hasilnya.
+// Parameter : hasil (menu yang ditemukan), kriteria (untuk ringkasan pencarian).
+// Return    : tidak ada (void).
+function tampilkanHasilPencarian(hasil: MenuItem[], kriteria: KriteriaCari): void {
+    // Teks ringkasan kriteria; operator ternary dipakai agar tampilan lebih informatif.
+    const teksKata: string = kriteria.kataKunci === "" ? "(semua)" : "${kriteria.kataKunci}";
+    const teksKategori: string = kriteria.kategori === "" ? "semua" : kriteria.kategori;
+    const teksMaks: string = kriteria.hargaMaks === Number.MAX_SAFE_INTEGER
+        ? "tanpa batas"
+        : formatRupiah(kriteria.hargaMaks);
+
+    console.log("\n=========== HASIL PENCARIAN ===========");
+    console.log(`Kata kunci : ${teksKata}`);
+    console.log(`Kategori   : ${teksKategori}`);
+    console.log(`Harga      : ${formatRupiah(kriteria.hargaMin)} s.d. ${teksMaks}`);
+
+    // Kasus tepi: tidak ada menu yang cocok.
+    if (hasil.length === 0) {
+        console.log("\nTidak ada menu yang cocok dengan pencarian Anda.");
+        return;
+    }
+
+    // Judul kolom tabel hasil.
+    console.log(garis("=", 72));
+    console.log(
+        "No".padEnd(4) + "Kode".padEnd(6) + "Nama".padEnd(26) +
+        "Kategori".padEnd(10) + "Harga".padEnd(12) + "Stok".padEnd(6) + "Status"
+    );
+    console.log(garis("-", 72));
+
+    // forEach menampilkan setiap hasil; indeks dipakai untuk nomor urut.
+    hasil.forEach((menu: MenuItem, indeks: number) => {
+        console.log(
+            String(indeks + 1).padEnd(4) + menu.kode.padEnd(6) + menu.nama.padEnd(26) +
+            menu.kategori.padEnd(10) + formatRupiah(menu.harga).padEnd(12) +
+            String(menu.stok).padEnd(6) + tentukanStatusStok(menu.stok)
+        );
+
+        // Operator % (sisa bagi): setiap kelipatan 5 baris diberi garis pemisah agar mudah dibaca.
+        if ((indeks + 1) % 5 === 0 && indeks + 1 < hasil.length) {
+            console.log(garis("-", 72));
+        }
+    });
+
+    // Jumlah hasil ditampilkan di bawah tabel.
+    console.log(garis("=", 72));
+    console.log(`Ditemukan ${hasil.length} dari ${daftarMenu.length} menu.`);
+
+    // Ringkasan angka dari hasil pencarian.
+    tampilkanRingkasanHasil(hasil);
+}
+
+// Meminta batas harga; Enter memakai nilai bawaan dan input harus bilangan bulat nonnegatif.
+async function inputBatasHarga(label: string, nilaiBawaan: number): Promise<number> {
+    while (true) {
+        const teks: string = await tanya(`${label} (Enter = ${nilaiBawaan === Number.MAX_SAFE_INTEGER ? "tanpa batas" : formatRupiah(nilaiBawaan)}): `);
+
+        if (teks === "") {
+            return nilaiBawaan;
+        }
+
+        const harga: number = inputAngka(teks);
+        if (Number.isSafeInteger(harga) && harga >= 0) {
+            return harga;
+        }
+
+        console.log("Batas harga harus berupa bilangan bulat nonnegatif.");
+    }
+}
+
+// Fungsi utama fitur Search: meminta kriteria, mencari, menampilkan, lalu tanya cari lagi.
+// Alur: cek data kosong -> input kata kunci -> kategori -> rentang harga -> filter -> tampil.
+async function prosesCariMenu(): Promise<void> {
+    console.log("\n=========== CARI MENU ===========");
+
+    // Kasus tepi: tidak ada data menu yang bisa dicari.
+    if (daftarMenu.length === 0) {
+        console.log("Daftar menu masih kosong, tidak ada yang bisa dicari.");
+        return;
+    }
+
+    // Penanda apakah pengguna ingin mencari lagi.
+    let cariLagi: boolean = true;
+
+    // do...while: pencarian dijalankan minimal satu kali, lalu diulang jika pengguna mau.
+    do {
+        const kataKunci: string = await tanya("Kata kunci nama/kode menu (Enter = semua): ");
+        const kategori: string = await pilihKategoriPencarian();
+        let hargaMin: number = await inputBatasHarga("Harga minimum", 0);
+        let hargaMaks: number = await inputBatasHarga("Harga maksimum", Number.MAX_SAFE_INTEGER);
+
+        // Jika batas terbalik (minimum > maksimum), kedua nilai ditukar agar pencarian tetap bermakna.
+        if (hargaMin > hargaMaks) {
+            console.log("Harga minimum lebih besar dari maksimum, kedua nilai ditukar otomatis.");
+            const sementara: number = hargaMin;
+            hargaMin = hargaMaks;
+            hargaMaks = sementara;
+        }
+
+        // Kumpulkan seluruh input menjadi satu objek kriteria.
+        const kriteria: KriteriaCari = { kataKunci, kategori, hargaMin, hargaMaks };
+
+        // Jalankan pencarian lalu tampilkan hasilnya.
+        const hasil: MenuItem[] = cariMenu(kriteria);
+        tampilkanHasilPencarian(hasil, kriteria);
+
+        // Tanya apakah ingin mencari lagi (jawaban y/n sudah divalidasi).
+        cariLagi = await tanyaYaTidak("\nCari lagi? (y/n): ");
+    } while (cariLagi);
 }
