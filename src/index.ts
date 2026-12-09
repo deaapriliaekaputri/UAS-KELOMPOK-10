@@ -995,3 +995,44 @@ function tampilkanHasilPencarian(hasil: MenuItem[], kriteria: KriteriaCari): voi
     // Ringkasan angka dari hasil pencarian.
     tampilkanRingkasanHasil(hasil);
 }
+
+// Fungsi utama fitur Search: meminta kriteria, mencari, menampilkan, lalu tanya cari lagi.
+// Alur: cek data kosong -> input kata kunci -> kategori -> rentang harga -> filter -> tampil.
+async function prosesCariMenu(): Promise<void> {
+    console.log("\n=========== CARI MENU ===========");
+
+    // Kasus tepi: tidak ada data menu yang bisa dicari.
+    if (daftarMenu.length === 0) {
+        console.log("Daftar menu masih kosong, tidak ada yang bisa dicari.");
+        return;
+    }
+
+    // Penanda apakah pengguna ingin mencari lagi.
+    let cariLagi: boolean = true;
+
+    // do...while: pencarian dijalankan minimal satu kali, lalu diulang jika pengguna mau.
+    do {
+        const kataKunci: string = await tanya("Kata kunci nama/kode menu (Enter = semua): ");
+        const kategori: string = await pilihKategoriPencarian();
+        let hargaMin: number = await inputBatasHarga("Harga minimum", 0);
+        let hargaMaks: number = await inputBatasHarga("Harga maksimum", Number.MAX_SAFE_INTEGER);
+
+        // Jika batas terbalik (minimum > maksimum), kedua nilai ditukar agar pencarian tetap bermakna.
+        if (hargaMin > hargaMaks) {
+            console.log("Harga minimum lebih besar dari maksimum, kedua nilai ditukar otomatis.");
+            const sementara: number = hargaMin;
+            hargaMin = hargaMaks;
+            hargaMaks = sementara;
+        }
+
+        // Kumpulkan seluruh input menjadi satu objek kriteria.
+        const kriteria: KriteriaCari = { kataKunci, kategori, hargaMin, hargaMaks };
+
+        // Jalankan pencarian lalu tampilkan hasilnya.
+        const hasil: MenuItem[] = cariMenu(kriteria);
+        tampilkanHasilPencarian(hasil, kriteria);
+
+        // Tanya apakah ingin mencari lagi (jawaban y/n sudah divalidasi).
+        cariLagi = await tanyaYaTidak("\nCari lagi? (y/n): ");
+    } while (cariLagi);
+}
