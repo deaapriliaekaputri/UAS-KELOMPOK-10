@@ -943,3 +943,55 @@ function tampilkanRingkasanHasil(hasil: MenuItem[]): void {
     console.log(`Selisih harga   : ${formatRupiah(selisih)} (termahal - termurah)`);
     console.log(`Nilai stok      : ${formatRupiah(nilaiStok)}`);
 }
+
+// Fungsi untuk menampilkan hasil pencarian beserta jumlah hasilnya.
+// Parameter : hasil (menu yang ditemukan), kriteria (untuk ringkasan pencarian).
+// Return    : tidak ada (void).
+function tampilkanHasilPencarian(hasil: MenuItem[], kriteria: KriteriaCari): void {
+    // Teks ringkasan kriteria; operator ternary dipakai agar tampilan lebih informatif.
+    const teksKata: string = kriteria.kataKunci === "" ? "(semua)" : "${kriteria.kataKunci}";
+    const teksKategori: string = kriteria.kategori === "" ? "semua" : kriteria.kategori;
+    const teksMaks: string = kriteria.hargaMaks === Number.MAX_SAFE_INTEGER
+        ? "tanpa batas"
+        : formatRupiah(kriteria.hargaMaks);
+
+    console.log("\n=========== HASIL PENCARIAN ===========");
+    console.log(`Kata kunci : ${teksKata}`);
+    console.log(`Kategori   : ${teksKategori}`);
+    console.log(`Harga      : ${formatRupiah(kriteria.hargaMin)} s.d. ${teksMaks}`);
+
+    // Kasus tepi: tidak ada menu yang cocok.
+    if (hasil.length === 0) {
+        console.log("\nTidak ada menu yang cocok dengan pencarian Anda.");
+        return;
+    }
+
+    // Judul kolom tabel hasil.
+    console.log(garis("=", 72));
+    console.log(
+        "No".padEnd(4) + "Kode".padEnd(6) + "Nama".padEnd(26) +
+        "Kategori".padEnd(10) + "Harga".padEnd(12) + "Stok".padEnd(6) + "Status"
+    );
+    console.log(garis("-", 72));
+
+    // forEach menampilkan setiap hasil; indeks dipakai untuk nomor urut.
+    hasil.forEach((menu: MenuItem, indeks: number) => {
+        console.log(
+            String(indeks + 1).padEnd(4) + menu.kode.padEnd(6) + menu.nama.padEnd(26) +
+            menu.kategori.padEnd(10) + formatRupiah(menu.harga).padEnd(12) +
+            String(menu.stok).padEnd(6) + tentukanStatusStok(menu.stok)
+        );
+
+        // Operator % (sisa bagi): setiap kelipatan 5 baris diberi garis pemisah agar mudah dibaca.
+        if ((indeks + 1) % 5 === 0 && indeks + 1 < hasil.length) {
+            console.log(garis("-", 72));
+        }
+    });
+
+    // Jumlah hasil ditampilkan di bawah tabel.
+    console.log(garis("=", 72));
+    console.log(`Ditemukan ${hasil.length} dari ${daftarMenu.length} menu.`);
+
+    // Ringkasan angka dari hasil pencarian.
+    tampilkanRingkasanHasil(hasil);
+}
