@@ -878,6 +878,29 @@ interface KriteriaCari {
     hargaMaks: number;
 }
 
+// Meminta pengguna memilih kategori pencarian (kosong berarti semua kategori).
+async function pilihKategoriPencarian(): Promise<string> {
+    console.log("Kategori: 1. Makanan | 2. Minuman | 3. Paket | 0. Semua");
+
+    while (true) {
+        const pilihan: string = await tanya("Pilih kategori (0-3): ");
+
+        switch (pilihan) {
+            case "1":
+                return "Makanan";
+            case "2":
+                return "Minuman";
+            case "3":
+                return "Paket";
+            case "0":
+            case "":
+                return "";
+            default:
+                console.log("Pilihan kategori tidak valid. Masukkan angka 0 sampai 3.");
+        }
+    }
+}
+
 // Fungsi untuk memeriksa apakah nama atau kode menu memuat kata kunci.
 // Pencarian tidak peka huruf besar/kecil ("POPcorn" cocok dengan "Popcorn Asin").
 // Parameter : menu (data menu yang diperiksa), kataKunci (teks yang dicari).
@@ -994,6 +1017,24 @@ function tampilkanHasilPencarian(hasil: MenuItem[], kriteria: KriteriaCari): voi
 
     // Ringkasan angka dari hasil pencarian.
     tampilkanRingkasanHasil(hasil);
+}
+
+// Meminta batas harga; Enter memakai nilai bawaan dan input harus bilangan bulat nonnegatif.
+async function inputBatasHarga(label: string, nilaiBawaan: number): Promise<number> {
+    while (true) {
+        const teks: string = await tanya(`${label} (Enter = ${nilaiBawaan === Number.MAX_SAFE_INTEGER ? "tanpa batas" : formatRupiah(nilaiBawaan)}): `);
+
+        if (teks === "") {
+            return nilaiBawaan;
+        }
+
+        const harga: number = inputAngka(teks);
+        if (Number.isSafeInteger(harga) && harga >= 0) {
+            return harga;
+        }
+
+        console.log("Batas harga harus berupa bilangan bulat nonnegatif.");
+    }
 }
 
 // Fungsi utama fitur Search: meminta kriteria, mencari, menampilkan, lalu tanya cari lagi.
