@@ -25,6 +25,7 @@ interface MenuItem {
 interface ItemKeranjang {
     kode: string;
     nama: string;
+    kategori: string;
     harga: number;
     jumlah: number;
 }
@@ -240,7 +241,7 @@ async function main(): Promise<void> {
 
             case "7":
                 // Menampilkan detail satu menu berdasarkan kode (Read by ID).
-                await prosesLihatDetailMenu();
+                await prosesLihatDetailPesanan();
                 break;
 
             case "8":
@@ -406,6 +407,7 @@ function tambahKeKeranjang(menu: MenuItem, jumlah: number): ItemKeranjang {
         kode: menu.kode,
         nama: menu.nama,
         harga: menu.harga,
+        kategori: menu.kategori,
         jumlah: jumlah
     };
 
@@ -443,6 +445,7 @@ function tampilkanItemKeranjang(item: ItemKeranjang, label: string): void {
     console.log(`\n${label}:`);
     console.log(`Kode    : ${item.kode}`);
     console.log(`Nama    : ${item.nama}`);
+    console.log(`Kategori: ${item.kategori}`);
     console.log(`Harga   : ${formatRupiah(item.harga)}`);
     console.log(`Jumlah  : ${item.jumlah}`);
     console.log(`Subtotal: ${formatRupiah(hitungSubtotalItem(item))}`);
@@ -655,14 +658,125 @@ function tampilkanDetailMenu(menu: MenuItem, posisi: number): void {
     console.log(garis("-", 41));
 }
 
-// Fungsi utama fitur Read detail: meminta kode menu lalu menampilkan detailnya.
-// Alur: cek data kosong -> input kode -> validasi -> findIndex -> tampilkan -> tanya ulang.
-async function prosesLihatDetailMenu(): Promise<void> {
-    console.log("\n=========== DETAIL MENU ===========");
+// ======================================================
+// FITUR READ (BERFOKUS PADA PESANAN / KERANJANG)
+// ======================================================
+// File ini hanya berisi bagian Read dari index.ts.
+// Tempelkan ke index.ts (setelah fungsi pendukung) agar bisa dijalankan.
+//
+// Bergantung pada bagian lain di index.ts:
+//   Tipe     : ItemKeranjang (wajib punya field kategori), MenuItem, HasilValidasi
+//   Data     : keranjang
+//   Input    : tanya, tanyaYaTidak
+//   Format   : formatRupiah, garis
+//   Hitung   : hitungSubtotal, hitungJumlahPorsi, hitungSubtotalItem
+//   Lainnya  : cariMenuByKode, tampilkanKeranjang,
+//              validasiKodeItemKeranjang, cariIndeksItemKeranjang
+//
+// Pemanggilan di menu utama (switch pilihan):
+//   case "1": tampilkanDaftarPesanan(); break;
+//   case "7": await prosesLihatDetailPesanan(); break;
+// ======================================================
 
-    // Kasus tepi: tidak ada data menu yang bisa dilihat.
-    if (daftarMenu.length === 0) {
-        console.log("Daftar menu masih kosong, tidak ada detail yang bisa ditampilkan.");
+// Fungsi untuk menampilkan seluruh pesanan di keranjang dalam bentuk tabel (Read semua data).
+// Jika belum ada pesanan, ditampilkan pesan khusus.
+function tampilkanDaftarPesanan(): void {
+    console.log("\n=========== DAFTAR PESANAN ===========");
+
+    // Kasus tepi: belum ada pesanan sama sekali.
+    if (keranjang.length === 0) {
+        console.log("Belum ada pesanan. Tambahkan pesanan lewat menu 2.");
+        return;
+    }
+
+    // Judul kolom tabel; padEnd() membuat setiap kolom sejajar.
+    console.log(garis("=", 78));
+    console.log(
+        "No".padEnd(4) + "Kode".padEnd(6) + "Nama".padEnd(26) + "Kategori".padEnd(10) +
+        "Harga".padEnd(12) + "Jml".padEnd(5) + "Subtotal"
+    );
+    console.log(garis("-", 78));
+
+    // Perulangan for biasa: indeks i dipakai untuk membuat nomor urut.
+    for (let i: number = 0; i < keranjang.length; i++) {
+        const item: ItemKeranjang = keranjang[i]!;
+
+        console.log(
+            String(i + 1).padEnd(4) + item.kode.padEnd(6) + item.nama.padEnd(26) +
+            item.kategori.padEnd(10) + formatRupiah(item.harga).padEnd(12) +
+            String(item.jumlah).padEnd(5) + formatRupiah(hitungSubtotalItem(item))
+        );
+    }
+
+    // Ringkasan di bawah tabel.
+    console.log(garis("=", 78));
+    console.log(
+        `Total ${keranjang.length} jenis pesanan | Total porsi: ${hitungJumlahPorsi()} | Subtotal: ${formatRupiah(hitungSubtotal())}`
+    );
+}
+
+// Fungsi untuk menampilkan detail lengkap satu pesanan.
+// Parameter : item (pesanan yang ditemukan), posisi (urutan pesanan di keranjang, mulai dari 1).
+// Return    : tidak ada (void).
+function tampilkanDetailPesanan(item: ItemKeranjang, posisi: number): void {
+    // Keterangan tambahan ditentukan dari kategori pesanan memakai switch.
+    let keterangan: string = "";
+    switch (item.kategori) {
+        case "Makanan":
+            keterangan = "Camilan untuk menemani film.";
+            break;
+        case "Minuman":
+            keterangan = "Minuman penyegar saat menonton.";
+            break;
+        case "Paket":
+            keterangan = "Paket hemat gabungan makanan dan minuman.";
+            break;
+        default:
+            // Kategori di luar tiga kategori di atas.
+            keterangan = "-";
+            break;
+    }
+
+    // Status pesanan terhadap stok menu ditentukan dengan if bersarang (nested).
+    const menu: MenuItem | undefined = cariMenuByKode(item.kode);
+    let statusStok: string = "";
+    if (menu === undefined) {
+        statusStok = "Data menu tidak ditemukan";
+    } else {
+        if (item.jumlah > menu.stok) {
+            // Jumlah yang dipesan lebih besar dari stok yang ada.
+            statusStok = `Melebihi stok (stok menu: ${menu.stok})`;
+        } else {
+            statusStok = `Aman, ${tentukanStatusStok(menu.stok)} (stok menu: ${menu.stok})`;
+        }
+    }
+
+    // Porsi pesanan ini terhadap seluruh subtotal keranjang.
+    const subtotalItem: number = hitungSubtotalItem(item);
+    const persenKeranjang: number = Math.round(subtotalItem * 100 / hitungSubtotal());
+
+    // Menampilkan seluruh properti pesanan.
+    console.log("\n------------- DETAIL PESANAN -------------");
+    console.log(`Urutan di keranjang : ${posisi}`);
+    console.log(`Kode                : ${item.kode}`);
+    console.log(`Nama                : ${item.nama}`);
+    console.log(`Kategori            : ${item.kategori}`);
+    console.log(`Harga satuan        : ${formatRupiah(item.harga)}`);
+    console.log(`Jumlah dipesan      : ${item.jumlah}`);
+    console.log(`Subtotal            : ${formatRupiah(subtotalItem)} (${persenKeranjang}% dari keranjang)`);
+    console.log(`Status stok         : ${statusStok}`);
+    console.log(`Keterangan          : ${keterangan}`);
+    console.log(garis("-", 45));
+}
+
+// Fungsi utama fitur Read detail: meminta kode pesanan lalu menampilkan detailnya.
+// Alur: cek keranjang kosong -> input kode -> validasi -> cari indeks -> tampilkan -> tanya ulang.
+async function prosesLihatDetailPesanan(): Promise<void> {
+    console.log("\n=========== DETAIL PESANAN ===========");
+
+    // Kasus tepi: belum ada pesanan yang bisa dilihat.
+    if (keranjang.length === 0) {
+        console.log("Keranjang masih kosong. Tambahkan pesanan lewat menu 2.");
         return;
     }
 
@@ -671,7 +785,8 @@ async function prosesLihatDetailMenu(): Promise<void> {
 
     // Perulangan while: diulang sampai pengguna batal atau tidak ingin lanjut.
     while (!selesai) {
-        const kodeInput: string = await tanya("Masukkan kode menu (0 = batal): ");
+        tampilkanKeranjang();
+        const kodeInput: string = await tanya("\nMasukkan kode pesanan (0 = batal): ");
 
         // Pengguna memilih batal, hentikan perulangan.
         if (kodeInput === "0") {
@@ -679,29 +794,19 @@ async function prosesLihatDetailMenu(): Promise<void> {
             continue;
         }
 
-        // Validasi: kode tidak boleh kosong.
-        const cekKode: HasilValidasi = validasiTeksTidakKosong(kodeInput, "Kode menu");
+        // Validasi: kode tidak kosong dan ada di keranjang (huruf besar/kecil tidak berpengaruh).
+        const cekKode: HasilValidasi = validasiKodeItemKeranjang(kodeInput);
         if (!cekKode.valid) {
             console.log(cekKode.pesan);
             continue;
         }
 
-        // findIndex mengembalikan -1 jika kode tidak ada (huruf besar/kecil tidak berpengaruh).
-        const indeks: number = daftarMenu.findIndex(
-            (menu: MenuItem) => menu.kode === kodeInput.toUpperCase()
-        );
+        // Kode valid: cari posisinya lalu tampilkan detail (indeks + 1 agar urutan mulai dari 1).
+        const indeks: number = cariIndeksItemKeranjang(kodeInput);
+        tampilkanDetailPesanan(keranjang[indeks]!, indeks + 1);
 
-        // Kasus tepi: kode tidak ditemukan.
-        if (indeks === -1) {
-            console.log(`Menu dengan kode "${kodeInput}" tidak ditemukan.`);
-            continue;
-        }
-
-        // Kode ditemukan: tampilkan detail (posisi + 1 agar urutan mulai dari 1).
-        tampilkanDetailMenu(daftarMenu[indeks]!, indeks + 1);
-
-        // Tanya apakah ingin melihat menu lain; jawaban "tidak" mengakhiri perulangan.
-        const lagi: boolean = await tanyaYaTidak("Lihat detail menu lain? (y/n): ");
+        // Tanya apakah ingin melihat pesanan lain; jawaban "tidak" mengakhiri perulangan.
+        const lagi: boolean = await tanyaYaTidak("Lihat detail pesanan lain? (y/n): ");
         selesai = !lagi;
     }
 }
