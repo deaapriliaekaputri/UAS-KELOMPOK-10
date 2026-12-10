@@ -194,29 +194,29 @@ async function main(): Promise<void> {
     console.log(garis("="));
 
     // Perulangan menu utama sampai pengguna memilih keluar.
-    while (berjalan) {
+        while (berjalan) {
         console.log("\n=========== MENU UTAMA ===========");
-        console.log("1. Lihat daftar menu");
+        console.log("1. Lihat daftar pesanan");
         console.log("2. Tambah pesanan");
         console.log("3. Lihat keranjang");
         console.log("4. Ubah jumlah pesanan");
         console.log("5. Hapus pesanan");
         console.log("6. Checkout dan bayar");
-        console.log("7. Lihat detail menu (berdasarkan kode)");
-        console.log("8. Cari menu (kata kunci dan filter)");
+        console.log("7. Lihat detail pesanan (berdasarkan kode)");
+        console.log("8. Cari pesanan (kata kunci dan filter)");
         console.log("0. Keluar");
 
         const pilihan: string = await tanya("Pilih menu (0-8): ");
 
         switch (pilihan) {
             case "1":
-                // Menampilkan seluruh daftar menu (Read semua data).
-                tampilkanDaftarMenu();
+                // Menampilkan seluruh pesanan di keranjang (Read semua data).
+                tampilkanDaftarPesanan();
                 break;
 
             case "2":
-                // Fitur belum tersedia, akan dibuat pada Progress 3.
-                console.log("Fitur ini belum tersedia (Progress 3).");
+                // Menambah pesanan ke keranjang (Create).
+                await prosesTambahPesanan();
                 break;
 
             case "3":
@@ -225,13 +225,13 @@ async function main(): Promise<void> {
                 break;
 
             case "4":
-                // Fitur belum tersedia, akan dibuat pada Progress 5.
-                console.log("Fitur ini belum tersedia (Progress 5).");
+                // Mengubah jumlah pesanan (Update).
+                await prosesUbahPesanan();
                 break;
 
             case "5":
-                // Fitur belum tersedia, akan dibuat pada Progress 5.
-                console.log("Fitur ini belum tersedia (Progress 5).");
+                // Menghapus pesanan dari keranjang (Delete).
+                await prosesHapusPesanan();
                 break;
 
             case "6":
@@ -240,13 +240,13 @@ async function main(): Promise<void> {
                 break;
 
             case "7":
-                // Menampilkan detail satu menu berdasarkan kode (Read by ID).
+                // Menampilkan detail satu pesanan berdasarkan kode (Read by ID).
                 await prosesLihatDetailPesanan();
                 break;
 
             case "8":
-                // Fitur belum tersedia, akan dibuat pada Progress 6.
-                console.log("Fitur ini belum tersedia (Progress 6).");
+                // Mencari pesanan dengan kata kunci dan filter (Search).
+                await prosesCariPesanan();
                 break;
 
             case "0":
